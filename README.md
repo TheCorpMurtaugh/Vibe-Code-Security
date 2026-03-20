@@ -12,7 +12,7 @@ This prompt exists to close that gap.
 
 ## What Changes
 
-Tested on a habit tracker app across Gemini Flash, Gemini Thinking, Gemini 3.1 Pro, and GPT-5.2. Same prompt, with and without the security rules:
+Tested on a habit tracker app across Gemini 3 Flash, Gemini 3 Thinking, Gemini 3.1 Pro, and GPT-5.2. Same prompt, with and without the security rules:
 
 | Without | With |
 |---|---|

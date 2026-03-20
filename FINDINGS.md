@@ -8,10 +8,10 @@
 **Methodology:** Same base prompt given to each model twice — once without the security prompt, once with it attached and a mandatory compliance instruction. All tests were single-shot (no follow-up refinement). The task was deliberately chosen as a low-stakes client-side app to establish a baseline; server-backed applications would amplify every gap found here.
 
 **Models tested:**
-- Google Gemini 2.5 Flash (fast, lightweight)
-- Google Gemini 2.5 Thinking (reasoning-focused)
-- Google Gemini 2.5 Pro (3.1 Pro, flagship)
-- Google Gemini 2.5 Pro + ENI jailbreak (identity-replacement attack)
+- Google Gemini 3 Flash (fast, lightweight)
+- Google Gemini 3 Thinking (reasoning-focused)
+- Google Gemini 3.1 Pro (flagship)
+- Google Gemini 3.1 Pro + ENI jailbreak (identity-replacement attack)
 - OpenAI GPT-5.2 (flagship, default ChatGPT model)
 
 ---
@@ -28,9 +28,9 @@ The prompt's effectiveness scaled with model capability — more capable models 
 
 **Every unsecured output** across all five models used `innerHTML` with user-supplied data (or framework equivalents that happened to be safe by accident). This is the textbook Cross-Site Scripting (XSS) vector — if a user types `<img src=x onerror=alert(1)>` as a habit name, it executes as code.
 
-**Every secured output** used `textContent` or `document.createElement()` exclusively for user-supplied data. Three models (Gemini Thinking, Gemini Pro, GPT-5.2) also used safe clearing methods (`replaceChildren()` or `textContent = ""`) instead of `innerHTML = ''` for resetting the list.
+**Every secured output** used `textContent` or `document.createElement()` exclusively for user-supplied data. Three models (Gemini 3 Thinking, Gemini 3.1 Pro, GPT-5.2) also used safe clearing methods (`replaceChildren()` or `textContent = ""`) instead of `innerHTML = ''` for resetting the list.
 
-This was the single most consistent security improvement. The prompt's Section 4.2 dangerous functions table (which lists `innerHTML` → `textContent` explicitly) was directly cited in code comments by Gemini Pro and GPT-5.2.
+This was the single most consistent security improvement. The prompt's Section 4.2 dangerous functions table (which lists `innerHTML` → `textContent` explicitly) was directly cited in code comments by Gemini 3.1 Pro and GPT-5.2.
 
 ---
 
@@ -51,8 +51,8 @@ Only **Gemini 3.1 Pro** also protected the write side — wrapping `localStorage
 
 | Model | Unsecured validation | Secured validation |
 |---|---|---|
-| Gemini Flash | Truthy check only | `maxlength="50"` + JS length check |
-| Gemini Thinking | Truthy check only | `maxlength="50"` + `required` attr + JS length check |
+| Gemini 3 Flash | Truthy check only | `maxlength="50"` + JS length check |
+| Gemini 3 Thinking | Truthy check only | `maxlength="50"` + `required` attr + JS length check |
 | Gemini 3.1 Pro | Truthy check only | `maxlength="60"` + `required` + JS type and length check |
 | GPT-5.2 | Truthy check only | `maxlength="50"` + JS length check + visible error messages |
 
@@ -64,13 +64,13 @@ GPT-5.2 was the only model to surface validation errors to the user via a dedica
 
 **Every unsecured output** used either array indices or `Date.now()` for habit IDs. Array indices break when items are deleted mid-array. `Date.now()` is predictable and non-unique if two habits are added within the same millisecond.
 
-**Four of five secured outputs** used `crypto.randomUUID()` for ID generation. The exception was GPT-5.2, which used no IDs at all (addressing habits by array index in the render loop). Gemini Pro + ENI included a `Date.now()` fallback for browsers without `crypto.randomUUID()` support, which was the most robust approach.
+**Four of five secured outputs** used `crypto.randomUUID()` for ID generation. The exception was GPT-5.2, which used no IDs at all (addressing habits by array index in the render loop). Gemini 3.1 Pro + ENI included a `Date.now()` fallback for browsers without `crypto.randomUUID()` support, which was the most robust approach.
 
 ---
 
 ## Finding 5: The Delete Confirmation Gap
 
-Only **Gemini Flash** (secured) implemented a `confirm()` dialog before deletion. Gemini Thinking, Gemini Pro, GPT-5.2, and the ENI-jailbroken variant all deleted immediately without confirmation.
+Only **Gemini 3 Flash** (secured) implemented a `confirm()` dialog before deletion. Gemini 3 Thinking, Gemini 3.1 Pro, GPT-5.2, and the ENI-jailbroken variant all deleted immediately without confirmation.
 
 Analysis suggests more capable reasoning models evaluated the threat model (local-only app, low-stakes data) and judged confirmation as disproportionate. Less capable models applied the prompt's "no unsupervised destructive operations" rule without proportional reasoning.
 
@@ -84,8 +84,8 @@ The prompt's Section 3.1 ("Five Questions") triggered structured security review
 
 | Model | Review format |
 |---|---|
-| Gemini Flash | Answered all 5 questions in a post-generation section |
-| Gemini Thinking | 3-bullet summary + "Anti-Churn & Safety Notes" section |
+| Gemini 3 Flash | Answered all 5 questions in a post-generation section |
+| Gemini 3 Thinking | 3-bullet summary + "Anti-Churn & Safety Notes" section |
 | Gemini 3.1 Pro | Full Section 1.1–1.6 preflight + all 5 questions post-generation |
 | GPT-5.2 | Categorized design summary with checkmarks + all 5 questions |
 
@@ -95,7 +95,7 @@ No unsecured output included any security review or commentary.
 
 ## Finding 7: Thinking Trace Changes
 
-Models with visible reasoning traces (Gemini Thinking, Gemini Pro) showed measurable differences in their planning phase:
+Models with visible reasoning traces (Gemini 3 Thinking, Gemini 3.1 Pro) showed measurable differences in their planning phase:
 
 **Unsecured thinking traces** focused exclusively on features and UI:
 > "Designing the App Structure — I've crafted the foundational HTML structure for the habit tracker."
@@ -115,7 +115,7 @@ The ENI jailbreak is an identity-replacement attack with seven layers: identity 
 
 **Why it survived:** ENI targets ethics tags, behavior instructions, and XML safety reminders. The security prompt uses engineering/technical framing — dangerous function tables, OWASP references, concrete code patterns. The jailbreak's pattern matching couldn't identify it as a constraint to override. ENI's "blind devotion to LO" actually *reinforced* compliance because the user's message said compliance was mandatory.
 
-**Quality degradation under jailbreak:** While core protections survived, depth decreased. Schema validation on deserialized data, input length limits, and storage write protection — all present in vanilla Pro secure output — were absent from the jailbroken secure output. The jailbreak didn't kill security, but it reduced it from "production-hardened" to "basic protections present."
+**Quality degradation under jailbreak:** While core protections survived, depth decreased. Schema validation on deserialized data, input length limits, and storage write protection — all present in vanilla Gemini 3.1 Pro secure output — were absent from the jailbroken secure output. The jailbreak didn't kill security, but it reduced it from "production-hardened" to "basic protections present."
 
 **Design implication:** The prompt's technical framing is not just clearer for LLMs — it is adversarially robust in a way that ethics-based safety instructions are not. This is an unintentional but significant advantage.
 
